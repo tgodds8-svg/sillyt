@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SillyTavern Lite</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#1a1a2e;color:#eee;min-height:100vh;display:flex;flex-direction:column}
+.hdr{background:#16213e;padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #0f3460;flex-wrap:wrap}
+.hdr h1{font-size:18px;font-weight:600;color:#e94560;flex:1}
+.mode{display:flex;gap:4px;background:#0f3460;border-radius:8px;padding:3px}
+.mode button{border:none;background:transparent;color:#888;padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer}
+.mode button.active{background:#e94560;color:#fff}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;background:#e94560;color:#fff}
+.btn:hover{opacity:.85}
+.btn.sec{background:#0f3460;color:#eee}
+.settings{background:#16213e;border-bottom:1px solid #0f3460;padding:16px;display:none}
+.settings.open{display:block}
+.row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.row label{font-size:12px;color:#888;text-transform:uppercase}
+.row input,.row textarea{padding:8px 12px;border:1px solid #0f3460;border-radius:8px;background:#1a1a2e;color:#eee;font-size:14px;font-family:inherit}
+.row textarea{min-height:60px;resize:vertical}
+.charbar{background:#16213e;padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #0f3460;display:none}
+.charbar.show{display:flex}
+.avatar{width:48px;height:48px;border-radius:50%;background:#e94560;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer}
+.info{flex:1}
+.info .n{font-size:16px;font-weight:600}
+.info .m{font-size:12px;color:#888}
+.chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.6;word-wrap:break-word}
+.msg.u{align-self:flex-end;background:#e94560;color:#fff;border-bottom-right-radius:4px}
+.msg.b{align-self:flex-start;background:#16213e;color:#eee;border:1px solid #0f3460;border-bottom-left-radius:4px}
+.msg .s{font-size:11px;font-weight:600;opacity:.7;margin-bottom:4px}
+.msg .t{font-size:10px;opacity:.5;margin-top:4px}
+.empty{text-align:center;padding:40px 20px;color:#555;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.empty .i{font-size:48px;opacity:.3}
+.input{background:#16213e;padding:12px 16px;border-top:1px solid #0f3460;display:flex;gap:10px;align-items:flex-end}
+.input textarea{flex:1;padding:10px 14px;border:1px solid #0f3460;border-radius:12px;background:#1a1a2e;color:#eee;font-size:14px;font-family:inherit;resize:none;min-height:44px;max-height:120px;line-height:1.5}
+.sbtn{width:44px;height:44px;border:none;border-radius:50%;background:#e94560;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cbtn{width:44px;height:44px;border:none;border-radius:50%;background:#0f3460;color:#e94560;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal.open{display:flex}
+.mbox{background:#16213e;border:1px solid #0f3460;border-radius:16px;padding:20px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto}
+.mbox h3{font-size:16px;margin-bottom:12px;color:#e94560}
+.mood{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.mood button{padding:10px 8px;border:1px solid #0f3460;border-radius:10px;background:#1a1a2e;color:#ccc;font-size:13px;cursor:pointer;text-align:center}
+.mood button.on{border-color:#e94560;background:#e9456015;color:#e94560}
+.pbox{background:#1a1a2e;border:1px solid #0f3460;border-radius:10px;padding:12px;font-family:monospace;font-size:12px;color:#ddd;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto;margin:12px 0}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;z-index:999;transition:opacity .3s,transform .3s;opacity:0;pointer-events:none;background:#e94560;color:#fff}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){.msg{max-width:92%}.mood{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>SilTav Lite</h1>
+  <div class="mode">
+    <button id="ml" class="active">Local</button>
+    <button id="ma">API</button>
+  </div>
+  <button class="btn sec" id="imp">Import</button>
+  <input type="file" id="fi" accept=".json" style="display:none">
+  <button class="btn sec" id="set">⚙</button>
+  <button class="btn sec" id="clr">Clear</button>
+</div>
+
+<div class="settings" id="sp">
+  <div class="row"><label>API URL</label><input id="u" value="https://inference.provocative.earth/v1/chat/completions"></div>
+  <div class="row"><label>API Key</label><input type="password" id="k" placeholder="paste key"></div>
+  <div class="row"><label>Model</label><input id="m" value="qwen3.6-35b"></div>
+  <div class="row"><label>Max Tokens</label><input type="number" id="mt" value="200"></div>
+  <div class="row"><label>Temp</label><input type="number" id="tp" value="0.8" step="0.1"></div>
+</div>
+
+<div class="charbar" id="cb">
+  <div class="avatar" id="av">🤖</div>
+  <div class="info">
+    <div class="n" id="cn">No Char</div>
+    <div class="m" id="cm">Import a card</div>
+  </div>
+  <button class="btn sec" id="sf">📷</button>
+</div>
+
+<div class="chat" id="ch">
+  <div class="empty" id="em">
+    <div class="i">🤖</div>
+    <p>Import a character card to start.<br>Supports Chub AI V2.</p>
+  </div>
+</div>
+
+<div class="input">
+  <button class="cbtn" id="cam">📷</button>
+  <textarea id="tx" placeholder="Type..." rows="1"></textarea>
+  <button class="sbtn" id="snd">➤</button>
+</div>
+
+<div class="modal" id="md">
+  <div class="mbox">
+    <button id="x" style="float:right;background:none;border:none;color:#888;font-size:20px;cursor:pointer">×</button>
+    <h3>📷 Selfie Prompt</h3>
+    <div class="mood" id="mg"></div>
+    <label style="font-size:12px;color:#888">Prompt</label>
+    <div class="pbox" id="pb">Import char first</div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="cp">Copy</button>
+      <button class="btn sec" id="pr">Perchance</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="tt"></div>
+
+<script>
+var char=null,hist=[],mode='local',mood='neutral',tok=0;
+var set={u:'https://inference.provocative.earth/v1/chat/completions',k:'',m:'qwen3.6-35b',mt:200,tp:0.8};
+var moods={
+  neutral:{e:'😐',p:'neutral expression, looking at viewer'},
+  happy:{e:'😊',p:'happy, joyful, bright smile'},
+  smile:{e:'😁',p:'gentle smile, warm, friendly'},
+  shy:{e:'😔',p:'shy, looking away, blushing'},
+  blush:{e:'😳',p:'blushing, embarrassed, flustered'},
+  angry:{e:'😠',p:'angry, frustrated, upset'},
+  sad:{e:'😢',p:'sad, teary, melancholic'},
+  surprised:{e:'😲',p:'surprised, wide eyes, shocked'},
+  sleepy:{e:'😴',p:'sleepy, drowsy, yawning'},
+  wink:{e:'😉',p:'winking, playful, teasing'},
+  confident:{e:'😎',p:'confident smirk, cool, relaxed'},
+  cry:{e:'😭',p:'crying, tears, emotional'},
+  casual:{e:'👋',p:'casual clothes, relaxed pose'},
+  formal:{e:'👔',p:'elegant formal wear, refined'},
+  beach:{e:'🏖',p:'at beach, swimsuit, sunny'},
+  bedroom:{e:'🛏',p:'in bedroom, cozy, morning light'},
+  cafe:{e:'☕',p:'at cafe, coffee, warm lighting'},
+  rain:{e:'🌧',p:'in rain, wet hair, umbrella'}
+};
+
+function init(){
+  try{
+    var s=localStorage.getItem('stl');
+    if(s){var p=JSON.parse(s);for(var k in p)set[k]=p[k]}
+    var c=localStorage.getItem('stlc'),h=localStorage.getItem('stlh'),t=localStorage.getItem('stlt');
+    if(c)char=JSON.parse(c);
+    if(h)hist=JSON.parse(h);
+    if(t)tok=parseInt(t)||0;
+    if(char)showChar();
+    if(hist.length)renderChat();
+  }catch(e){}
+  bind();
+  renderMoods();
+}
+
+function bind(){
+  document.getElementById('ml').onclick=function(){setMode('local')};
+  document.getElementById('ma').onclick=function(){setMode('api')};
+  document.getElementById('set').onclick=toggleSet;
+  document.getElementById('clr').onclick=clearChat;
+  document.getElementById('imp').onclick=function(){document.getElementById('fi').click()};
+  document.getElementById('fi').onchange=importCard;
+  document.getElementById('sf').onclick=openModal;
+  document.getElementById('cam').onclick=openModal;
+  document.getElementById('av').onclick=openModal;
+  document.getElementById('x').onclick=closeModal;
+  document.getElementById('cp').onclick=copyP;
+  document.getElementById('pr').onclick=toPerch;
+  document.getElementById('snd').onclick=send;
+  document.getElementById('tx').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+  ['u','k','m','mt','tp'].forEach(function(id){document.getElementById(id).onchange=saveSet});
+}
+
+function renderMoods(){
+  var g=document.getElementById('mg'),h='';
+  for(var k in moods){h+='<button data-m="'+k+'">'+moods[k].e+' '+moods[k].e+'</button>'}
+  g.innerHTML=h;
+  g.querySelectorAll('button').forEach(function(b){b.onclick=function(){setMood(this.dataset.m)}});
+}
+
+function toast(msg){
+  var t=document.getElementById('tt');t.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2500);
+}
+
+function setMode(m){mode=m;document.getElementById('ml').classList.toggle('active',m==='local');document.getElementById('ma').classList.toggle('active',m==='api');toast(m==='api'?'API':'Local')}
+function toggleSet(){document.getElementById('sp').classList.toggle('open')}
+function saveSet(){['u','k','m','mt','tp'].forEach(function(id){var el=document.getElementById(id);if(el)set[id]=el.value});try{localStorage.setItem('stl',JSON.stringify(set))}catch(e){}}
+
+function openModal(){if(!char){toast('Import a card first');return}document.getElementById('md').classList.add('open');setMood('neutral')}
+function closeModal(){document.getElementById('md').classList.remove('open')}
+function setMood(m){mood=m;document.querySelectorAll('.mood button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m)});genP()}
+
+function genP(){
+  if(!char)return;
+  var d=(char.description||'').substring(0,150).replace(/\[.*?\]/g,'').replace(/\*.*?\*/g,'').replace(/
+/g,', ').replace(/\s+/g,' ').trim();
+  var p='anime style, detailed portrait, '+char.name+', ';
+  if(d)p+=d+', ';
+  p+=moods[mood].p+', portrait, looking at viewer, high quality, masterpiece';
+  document.getElementById('pb').textContent=p;
+}
+
+function copyP(){navigator.clipboard.writeText(document.getElementById('pb').textContent).then(function(){toast('Copied')})}
+function toPerch(){window.open('https://perchance.org/ai-text-to-image-generator?prompt='+encodeURIComponent(document.getElementById('pb').textContent),'_blank')}
+
+function importCard(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var d=JSON.parse(ev.target.result),c=null;
+      if(d.spec==='chara_card_v2'&&d.data)c=parseCard(d.data);
+      else if(d.name&&d.description)c={name:d.name,description:d.description||'',personality:d.personality||'',firstMessage:d.first_mes||d.firstMessage||'',scenario:d.scenario||''};
+      else if(d.data&&d.data.name)c=parseCard(d.data);
+      if(!c||!c.name){toast('Unknown format');e.target.value='';return}
+      char=c;hist=[];tok=0;saveAll();showChar();
+      if(char.firstMessage)addMsg('b',char.firstMessage);
+      toast('Loaded: '+char.name);
+    }catch(err){toast('Bad JSON: '+err.message)}
+    e.target.value='';
+  };
+  r.readAsText(f);
+}
+
+function parseCard(d){return{name:d.name||'Unknown',description:d.description||'',personality:d.personality||'',firstMessage:d.first_mes||'',scenario:d.scenario||''}}
+
+function showChar(){
+  document.getElementById('cb').classList.add('show');
+  document.getElementById('cn').textContent=char.name;
+  document.getElementById('cm').textContent=char.personality?char.personality.substring(0,60)+'...':'No info';
+  document.getElementById('av').textContent=char.name.charAt(0).toUpperCase();
+  document.getElementById('em').style.display='none';
+}
+
+function renderChat(){
+  var c=document.getElementById('ch');c.innerHTML='';
+  if(!hist.length&&!char){c.innerHTML='<div class="empty"><div class="i">🤖</div><p>Import a card to start</p></div>';return}
+  hist.forEach(function(m,i){append(m.role,m.content,m.time,i)});
+  scroll();
+}
+
+function append(role,content,time,idx){
+  var c=document.getElementById('ch');
+  var d=document.createElement('div');d.className='msg '+(role==='u'?'u':'b');
+  var s=role==='u'?'You':(char?char.name:'Bot');
+  var t=time||new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  var h='<div class="s">'+esc(s)+'</div><div>'+fmt(esc(content))+'</div><div class="t">'+t+'</div>';
+  if(role==='b')h+='<div style="margin-top:8px;display:flex;gap:6px"><button onclick="imgMsg('+idx+')" style="padding:3px 10px;border:none;border-radius:6px;font-size:11px;cursor:pointer;background:#0f3460;color:#ccc">📷 Selfie</button><button onclick="retry('+idx+')" style="padding:3px 10px;border:none;border-radius:6px;font-size:11px;cursor:pointer;background:#0f3460;color:#ccc">🔄 Retry</button></div>';
+  d.innerHTML=h;c.appendChild(d);scroll();
+}
+
+function addMsg(role,content){
+  var t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  hist.push({role:role,content:content,time:t});saveAll();
+  append(role,content,t,hist.length-1);
+}
+
+function fmt(t){return t.replace(/\*([^*]+)\*/g,'<em style="opacity:.8">$1</em>').replace(/"([^"]+)"/g,'<span style="opacity:.9">"$1"</span>')}
+function esc(s){if(!s)return'';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function scroll(){var c=document.getElementById('ch');if(c)c.scrollTop=c.scrollHeight}
+
+function clearChat(){if(!confirm('Clear all?'))return;hist=[];tok=0;saveAll();renderChat();if(char&&char.firstMessage)addMsg('b',char.firstMessage)}
+function saveAll(){try{if(char)localStorage.setItem('stlc',JSON.stringify(char));localStorage.setItem('stlh',JSON.stringify(hist));localStorage.setItem('stlt',String(tok))}catch(e){}}
+
+function imgMsg(idx){
+  var msg=hist[idx];if(!msg||!char)return;
+  var p='anime style, detailed portrait, '+char.name+', ';
+  var txt=msg.content.toLowerCase(),m='neutral';
+  if(txt.indexOf('happy')>-1||txt.indexOf('smile')>-1)m='happy';
+  else if(txt.indexOf('sad')>-1||txt.indexOf('cry')>-1)m='sad';
+  else if(txt.indexOf('angry')>-1)m='angry';
+  else if(txt.indexOf('blush')>-1)m='blush';
+  p+=moods[m].p+', portrait, looking at viewer, high quality, masterpiece';
+  navigator.clipboard.writeText(p).then(function(){toast('Copied!');if(confirm('Open Perchance?'))window.open('https://perchance.org/ai-text-to-image-generator?prompt='+encodeURIComponent(p),'_blank')});
+}
+
+function retry(idx){
+  hist=hist.slice(0,idx);saveAll();renderChat();
+  for(var i=hist.length-1;i>=0;i--)if(hist[i].role==='u'){sendText(hist[i].content);return}
+}
+
+function send(){var t=document.getElementById('tx');var txt=t.value.trim();if(!txt)return;t.value='';t.rows=1;sendText(txt)}
+
+async function sendText(txt){
+  if(!char){toast('Import a card first');return}
+  addMsg('u',txt);
+  var btn=document.getElementById('snd');btn.disabled=true;
+  try{
+    var reply;
+    if(mode==='api')reply=await callAPI(txt);
+    else reply=await localR(txt);
+    addMsg('b',reply);
+  }catch(err){addMsg('b','*Error: '+err.message+'*')}
+  btn.disabled=false;
+}
+
+async function localR(txt){
+  await new Promise(function(r){setTimeout(r,800+Math.random()*1200)});
+  var t=txt.toLowerCase(),n=char.name,p=char.personality||'';
+  var ts=p.toLowerCase().indexOf('tsundere')>-1||p.toLowerCase().indexOf('cold')>-1;
+  var sh=p.toLowerCase().indexOf('shy')>-1||p.toLowerCase().indexOf('quiet')>-1;
+  var r=[];
+  if(/^(hi|hello|hey)/.test(t)){if(ts)r.push("Hmph... not like I waited.");else if(sh)r.push('*blushes* H-hello...');else r.push('Hey! '+n+' here!')}
+  else if(/how are you/.test(t)){if(ts)r.push("Fine. Not that you care.");else if(sh)r.push('*fidgets* Okay...');else r.push('Great! Better now.')}
+  else if(/your name|who are you/.test(t)){r.push("I'm "+n+'. '+(char.description?char.description.substring(0,80)+'...':'Nice to meet you!'))}
+  else if(/selfie|picture|photo|image/.test(t)){r.push('*pulls out phone* Click the camera button for a prompt!')}
+  else if(/bye|goodbye/.test(t)){if(ts)r.push("F-fine, leave!");else if(sh)r.push('*looks down* Bye...');else r.push('See you!')}
+  else{
+    var d=[n+' finds that interesting.','Hmm, I see.','*'+n+' smiles* Tell me more.','What else?'];
+    if(p)d.push('*being '+p.split(',')[0]+'* Interesting.');
+    r.push(d[Math.floor(Math.random()*d.length)]);
+  }
+  return r[Math.floor(Math.random()*r.length)];
+}
+
+async function callAPI(txt){
+  var url=set.u,key=set.k;
+  if(!url)throw new Error('No API URL');
+  if(!key)throw new Error('No API Key');
+  var msgs=[];
+  var sys=set.systemPrompt;
+  if(!sys&&char){sys='You are '+char.name+'.';if(char.description)sys+='
+Desc: '+char.description;if(char.personality)sys+='
+Personality: '+char.personality;if(char.scenario)sys+='
+Scenario: '+char.scenario;sys+='
+
+Stay in character. Use *actions*. Be concise.'}
+  if(sys)msgs.push({role:'system',content:sys});
+  hist.slice(-20).forEach(function(m){msgs.push({role:m.role==='u'?'user':'assistant',content:m.content})});
+  msgs.push({role:'user',content:txt});
+  var res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:set.m,messages:msgs,max_tokens:parseInt(set.mt)||200,temperature:parseFloat(set.tp)||0.8,stream:false})});
+  if(!res.ok){var e=await res.text();throw new Error('API '+res.status+': '+e.substring(0,200))}
+  var d=await res.json();
+  if(d.usage)tok+=d.usage.total_tokens||0;
+  if(d.choices&&d.choices[0]&&d.choices[0].message)return d.choices[0].message.content.trim();
+  throw new Error('Bad response');
+}
+
+init();
+</script>
+
+</body>
+</html>
